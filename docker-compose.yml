@@ -1,0 +1,44 @@
+services:
+  api:
+    build:
+      context: ./apps/api
+    environment:
+      DATABASE_URL: postgresql+psycopg://football:football@postgres:5432/football
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: http://localhost:5173
+      API_FOOTBALL_KEY: ${API_FOOTBALL_KEY:-}
+      API_FOOTBALL_BASE_URL: https://v3.football.api-sports.io
+      FOOTBALL_DATA_KEY: ${FOOTBALL_DATA_KEY:-}
+      FOOTBALL_DATA_BASE_URL: https://api.football-data.org/v4
+      SPORTMONKS_TOKEN: ${SPORTMONKS_TOKEN:-}
+      STATSBOMB_BASE_URL: https://raw.githubusercontent.com/statsbomb/open-data/master/data
+      FOOTBALL_SEASON: ${FOOTBALL_SEASON:-2025}
+    ports:
+      - "8001:8000"
+    depends_on:
+      - postgres
+      - redis
+
+  web:
+    build:
+      context: ./apps/web
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: football
+      POSTGRES_PASSWORD: football
+      POSTGRES_DB: football
+    volumes:
+      - football_postgres:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  redis:
+    image: redis:7-alpine
+
+volumes:
+  football_postgres: 
